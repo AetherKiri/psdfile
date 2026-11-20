@@ -954,6 +954,9 @@ public:
 }
 
 #if !defined(_WIN32)
+// BMP のファイルヘッダは 14 バイト。詰めないと bfType の後ろに 2 バイトの詰め物が入り、
+// 読み込み側で "Non-supported header version" になる (Windows は wingdi.h が pack(2) 済み)
+#pragma pack(push, 2)
 typedef struct tagBITMAPFILEHEADER
 {
 	tjs_uint16	bfType;
@@ -962,6 +965,8 @@ typedef struct tagBITMAPFILEHEADER
 	tjs_uint16	bfReserved2;
 	tjs_uint32	bfOffBits;
 } BITMAPFILEHEADER, *PBITMAPFILEHEADER;
+#pragma pack(pop)
+static_assert(sizeof(BITMAPFILEHEADER) == 14, "BITMAPFILEHEADER must be 14 bytes");
 #endif
 
 #ifndef BI_RGB
