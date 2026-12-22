@@ -21,7 +21,7 @@ git submodule update --init --recursive
 ## ビルド
 
 要件:
-- Windows + MSVC (Visual Studio 2022 で動作確認)
+- Windows (MSVC、Visual Studio 2022) / Linux / macOS。krkrz_dev の一部としてビルドするのが簡単
 - CMake 3.16 以上
 - [vcpkg](https://vcpkg.io/) (環境変数 `VCPKG_ROOT` を設定)
 - [tp_stub](https://github.com/krkrz/krkrz) と [ncbind](https://github.com/krkrz/ncbind) を隣接ディレクトリに配置
@@ -162,7 +162,8 @@ np.save("new.psd");
 | Multichannel | × 未対応 |
 | DuoTone | × 未対応 |
 
-レイヤマスクは画像読み込み時にアルファチャネルへ繰り込まれる。クリッピングマスクは未対応。
+レイヤマスクは画像読み込み時にアルファチャネルへ繰り込まれる。クリッピングマスクは、
+レイヤ 1 枚の取得では反映しない。合成 (`getComposite()`) では反映する。
 
 テキストレイヤは本文・向き (縦/横)・行揃え・配置変換・段落別行揃え (`paragraphs`)・
 ラン単位のフォント/サイズ/色/字送りを `getLayerInfo().text` から取得できる
