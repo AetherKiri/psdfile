@@ -4,13 +4,7 @@ add_compile_options("$<$<AND:$<CXX_COMPILER_ID:MSVC>,$<COMPILE_LANGUAGE:CXX>>:/u
 add_compile_options("$<$<AND:$<CXX_COMPILER_ID:MSVC>,$<COMPILE_LANGUAGE:CXX>>:/Zc:__cplusplus>")
 project(psdfile LANGUAGES CXX)
 
-# psdparse: pure C++ library (吉里吉里非依存)。external/psdparse は git submodule。
-# 初回 clone 後は `git submodule update --init` で取得。
-if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/psdparse/CMakeLists.txt")
-    message(FATAL_ERROR
-        "external/psdparse is empty. Run: git submodule update --init --recursive")
-endif()
-add_subdirectory(external/psdparse)
+include(cmake/Psdparse.cmake)
 
 # 吉里吉里プラグイン本体。tp_stub と ncbind は隣接の D:\test\tp_stub /
 # D:\test\ncbind を見る (TPSTUB_DIR 環境変数で上書き可)。

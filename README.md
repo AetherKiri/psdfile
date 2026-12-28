@@ -4,18 +4,13 @@
 PSD ファイルの構造解析・レイヤ単位の画像取得・合成画像 (merged image) 取得を行い、
 さらに `psd://` 仮想ストレージとして個別レイヤを画像ファイルのように扱えるようにする。
 
-PSD パース/書き出しのコア部分は別リポジトリ [wamsoft/psdparse](https://github.com/wamsoft/psdparse) に分離されており、本リポジトリは submodule として取り込んで吉里吉里バインドだけを行う。
+PSD の解析と書き出しには [wamsoft/psdparse](https://github.com/wamsoft/psdparse) を使う。Aether では vcpkg の `psdparse-source` ポートから取得し、単体ビルドでは同じリビジョンのアーカイブを CMake が取得して SHA-256 を検証する。
 
 ## clone
 
-submodule を含むので必ず `--recursive` で clone するか、後から `git submodule update --init` する:
-
 ```sh
-git clone --recursive https://github.com/wamsoft/psdfile.git
-# or
-git clone https://github.com/wamsoft/psdfile.git
+git clone https://github.com/AetherKiri/psdfile.git
 cd psdfile
-git submodule update --init --recursive
 ```
 
 ## ビルド
@@ -175,15 +170,7 @@ np.save("new.psd");
 
 ## アーキテクチャ
 
-PSD コア:
-
-```
-external/psdparse/                ← submodule (https://github.com/wamsoft/psdparse, MIT)
-  psdparse/   — C++17 ライブラリ
-  python/     — pybind11 バインディング (psdfile からは使わない)
-  tests/      — pytest (psdfile からは実行しない)
-  docs/       — 仕様・ロードマップ
-```
+PSD コアの取得とビルドは [cmake/Psdparse.cmake](cmake/Psdparse.cmake) が担当する。Python バインディングやテストは [psdparse のリポジトリ](https://github.com/wamsoft/psdparse) を参照。
 
 吉里吉里ラッパ:
 
@@ -199,14 +186,14 @@ PSD ファイルは parse 段階では構造メタデータだけ読み込まれ
 
 ## 開発時の流れ
 
-- psdparse 側 (パーサ/エンコーダ等) を直したい場合: [wamsoft/psdparse](https://github.com/wamsoft/psdparse) で commit/push してから本リポジトリで `git submodule update --remote external/psdparse` → コミット。
+- psdparse の更新時には Aether の `psdparse-source` ポートと単体ビルドの `cmake/Psdparse.cmake` のリビジョンとハッシュを合わせる。
 - 吉里吉里バインドだけ変更したい場合: 本リポジトリの `psdclass*.cpp` / `main.cpp` を直接編集 + `manual.tjs` を同期更新。
 
 ## ライセンス
 
 - 本プラグイン (`psdfile.dll` 部分): 吉里吉里本体に準拠
 - 同梱の zlib 部分: zlib license
-- submodule の psdparse: MIT License (`external/psdparse/LICENSE`)
+- psdparse: [MIT License](licenses/psdparse.LICENSE)
 
 ## Authors
 

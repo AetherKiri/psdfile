@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-吉里吉里Z (KirikiriZ) 用の PSD 読み込み/編集/書き出しプラグイン `psdfile.dll`。元は Boost.Spirit/Phoenix と `<tp_stub.h>` 直結の単一リポジトリだったが、2026-06-12 に PSD パース/書き出しコア部分を [wamsoft/psdparse](https://github.com/wamsoft/psdparse) に分離。psdfile は **psdparse を submodule で取り込んで吉里吉里バインドを行う薄いラッパー** の構成になった。読み込みに加え、psdparse v0.7+ の編集機能 (レイヤ構造/画素/マスク/テキスト編集・新規作成・`save`) も公開している (「編集系 API」節)。2026-08-18 に **psdparse が Python バインディングにだけ出していた参照系メタデータ / レコード項目編集 / ディスクリプタ編集を吉里吉里側にも移植** して API 対等になった (「参照系メタデータ」「ディスクリプタ編集」節)。
+吉里吉里Z (KirikiriZ) 用の PSD 読み込み/編集/書き出しプラグイン `psdfile.dll`。元は Boost.Spirit/Phoenix と `<tp_stub.h>` 直結の単一リポジトリだったが、2026-06-12 に PSD パース/書き出しコア部分を [wamsoft/psdparse](https://github.com/wamsoft/psdparse) に分離。psdfile は **psdparse に吉里吉里バインドを行う薄いラッパー** の構成になった。読み込みに加え、psdparse v0.7+ の編集機能 (レイヤ構造/画素/マスク/テキスト編集・新規作成・`save`) も公開している (「編集系 API」節)。2026-08-18 に **psdparse が Python バインディングにだけ出していた参照系メタデータ / レコード項目編集 / ディスクリプタ編集を吉里吉里側にも移植** して API 対等になった (「参照系メタデータ」「ディスクリプタ編集」節)。
 
 ユーザー向け TJS2 API は `manual.tjs` が正本。`NCB_REGISTER_CLASS(PSD)` の登録内容と齟齬が出ないように維持する。
 
@@ -23,19 +23,16 @@ psdfile/                         ← このリポジトリ
 ├── psdclass_meta.cpp            参照系メタデータ + ディスクリプタ ⇄ TJS 橋渡し
 ├── psdclass_loadstream.cpp      iTJSBinaryStream → StreamReader::Source ラッパ
 ├── main.cpp                     PSDStorage (psd:// ストレージ) + NCB 登録
-└── external/
-    └── psdparse/                ★ submodule (wamsoft/psdparse)
+└── cmake/Psdparse.cmake         psdparse の取得とビルド
 ```
 
-psdparse 側の C++ ライブラリ、Python バインディング、pytest、tools (`psd_export.py`)、Python API ドキュメント、将来計画 (Phase 4b/c/d) は全部 [submodule 先](https://github.com/wamsoft/psdparse) を見ること。
+psdparse 側の C++ ライブラリ、Python バインディング、pytest、tools (`psd_export.py`)、Python API ドキュメント、将来計画 (Phase 4b/c/d) は全部 [上流リポジトリ](https://github.com/wamsoft/psdparse) を見ること。
 
 ## Clone 手順
 
 ```bash
-git clone --recursive https://github.com/wamsoft/psdfile.git
-# or:
-git clone https://github.com/wamsoft/psdfile.git
-cd psdfile && git submodule update --init --recursive
+git clone https://github.com/AetherKiri/psdfile.git
+cd psdfile
 ```
 
 ## ビルド
@@ -54,7 +51,7 @@ make PRESET=x64-windows BUILD_TYPE=Release build
 
 成果物:
 - `build/x64-windows/Debug/psdfile.dll`
-- `build/x64-windows/external/psdparse/psdparse/Debug/psdparse_cli.exe` (psdparse 側 CLI、smoke test 用)
+- `build/x64-windows/_deps/psdparse-build/psdparse/Debug/psdparse_cli.exe` (psdparse 側 CLI、smoke test 用)
 
 依存: zlib のみ。Boost は完全に削除済み。
 
@@ -65,8 +62,9 @@ zlib の供給: psdparse 側の `psdparse/CMakeLists.txt` は `find_package(ZLIB
 発動しない。VCPKG_ROOT 未設定などで vcpkg zlib が無い場合のみソース fetch にフォールバックする。
 
 **重要なハマりポイント:**
-- clang LSP は tp_stub.h / ncbind.hpp / submodule 先のヘッダを解決できず大量の偽 error を出す。CMake/MSVC ビルドは通るので無視する。
-- submodule を update してないと configure 時に `external/psdparse/CMakeLists.txt` が無いと言って fail する。`git submodule update --init --recursive` で修復。
+- clang LSP は tp_stub.h / ncbind.hpp / psdparse のヘッダを解決できず大量の偽 error を出す。CMake/MSVC ビルドは通るので無視する。
+- 単体ビルドでは CMake が初回構成時に psdparse を取得する。オフラインでは `FETCHCONTENT_SOURCE_DIR_PSDPARSE` に展開済みのソースを指定できる。
+
 
 ## アーキテクチャ (kirikiri 側のみ)
 
@@ -104,7 +102,7 @@ psdparse 側で 'TySh' の追加レイヤ情報 → Adobe *EngineData* ミニ言
 ### 編集系 API (psdparse v0.7+)
 
 psdparse v0.8.0 で編集機能一式が入ったのを受け吉里吉里バインドに公開し、v0.10.0
-(submodule ref `f521d2f`) でリッチテキスト / テキスト配置 / フォルダ対応レイヤ移動を
+(commit `f521d2f`) でリッチテキスト / テキスト配置 / フォルダ対応レイヤ移動を
 追加公開した。実装は `psdclass.cpp` に PSD メンバとして薄く被せている:
 
 - **参照追加**: `hresolution`/`vresolution` プロパティ (`header.hres/vres`)、
@@ -187,14 +185,14 @@ psdparse がパース済みで持っているのに `getLayerInfo()` では返�
 
 psdparse C++ ライブラリの設計詳細 (IteratorBase / MemoryReader / VectorReader /
 StreamReader / WriterBase / MemoryWriter / round-trip save / EngineData パース・
-再直列化・編集の仕組み) は [external/psdparse/docs/ARCHITECTURE.md](external/psdparse/docs/ARCHITECTURE.md) と [docs/PYTHON_API.md](external/psdparse/docs/PYTHON_API.md) を参照。
+再直列化・編集の仕組み) は [docs/ARCHITECTURE.md](https://github.com/wamsoft/psdparse/blob/f521d2fcf23ca77260d8bbdf97dcd24447e5a97e/docs/ARCHITECTURE.md) と [docs/PYTHON_API.md](https://github.com/wamsoft/psdparse/blob/f521d2fcf23ca77260d8bbdf97dcd24447e5a97e/docs/PYTHON_API.md) を参照。
 
 ## 行儀よく避ける改変
 
 - `manual.tjs` を更新せずに `NCB_REGISTER_CLASS(PSD)` の登録だけ変更しない (manual.tjs が user-facing 正本)。
 - `PSD::~PSD()` の `clearData()` 明示呼び出しは virtual dispatch のため必要。`= default` にしない。
-- psdparse 側の改修が必要なときは external/psdparse で submodule を編集 → psdparse 側で commit/push → psdfile 側で submodule ref を bump → psdfile commit、の順。psdfile で submodule のファイルを直接編集して放置しない。
-- 吉里吉里依存 (tp_stub, ncbind, tjs_char, ttstr) を psdparse 側に滲ませない。submodule の独立性が崩れる。
+- psdparse の更新時は `cmake/Psdparse.cmake` と Aether の `psdparse-source` ポートのリビジョンとハッシュを同期する。
+- 吉里吉里依存 (tp_stub, ncbind, tjs_char, ttstr) を psdparse 側に滲ませない。ライブラリの独立性が崩れる。
 
 ## TJS2 API 変更時の手順
 
